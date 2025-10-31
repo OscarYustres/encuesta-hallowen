@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seleccionar Grupo - Halloween 🎃</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/x-icon" href="{% static 'img/logoAtiempo.png' %}">
+    <style>
+        .grupo-card {
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+        .grupo-card:hover {
+            transform: translateY(-5px);
+            border-color: #ffc107;
+        }
+        .completado {
+            opacity: 0.7;
+            background: linear-gradient(135deg, #28a745, #20c997);
+        }
+        .pendiente {
+            background: linear-gradient(135deg, #6c757d, #495057);
+        }
+        .btn-grupo {
+            padding: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-dark text-white">
+    <div class="container-fluid min-vh-100 py-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10">
+                <!-- Header -->
+                <div class="text-center mb-5">
+                    <h1 class="display-5 fw-bold mb-3">🎃 Calificar Grupos</h1>
+                    <p class="lead mb-2">¡Hola <span class="text-warning">{{ empleado.nombre }}</span>!</p>
+                    <p class="mb-3">Selecciona un grupo para calificar</p>
+                    
+                    <!-- Barra de progreso simple -->
+                    <div class="row justify-content-center mb-4">
+                        <div class="col-12 col-md-8 col-lg-6">
+                            <div class="d-flex justify-content-between mb-2">
+                                <small>Progreso general</small>
+                                <small>{{ grupos_calificados|length }}/{{ grupos|length }} grupos</small>
+                            </div>
+                            <div class="progress bg-secondary" style="height: 8px;">
+                                <div class="progress-bar bg-warning" id="progresoBarra">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mensajes -->
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show text-center" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+
+                <!-- Grid de grupos -->
+                <div class="row g-4">
+                    {% for grupo in grupos %}
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="card grupo-card h-100 {% if grupo.id in grupos_calificados %}completado{% else %}pendiente{% endif %}">
+                            <div class="card-body text-center d-flex flex-column">
+                                <h5 class="card-title fw-bold mb-3">{{ grupo.nombre }}</h5>
+                                
+                                {% if grupo.id in grupos_calificados %}
+                                <!-- Grupo ya calificado -->
+                                <div class="mb-3 flex-grow-1">
+                                    <span class="badge bg-success fs-6">✅ Completado</span>
+                                </div>
+                                <button class="btn btn-outline-light w-100 mt-auto" disabled>
+                                    Ya Calificado
+                                </button>
+                                {% else %}
+                                <!-- Grupo pendiente -->
+                                <div class="mb-3 flex-grow-1">
+                                    <span class="badge bg-warning text-dark fs-6">📝 Pendiente</span>
+                                </div>
+                                <a href="{% url 'calificar_grupo' grupo.id %}" class="btn btn-warning btn-grupo w-100 mt-auto">
+                                    Calificar Grupo 🎯
+                                </a>
+                                {% endif %}
+                                
+                                <small class="text-muted mt-2">
+                                    {{ preguntas_count }} preguntas
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Información -->
+                <div class="text-center mt-5">
+                    <div class="alert alert-info">
+                        <strong>💡 Instrucciones:</strong> Califica cada grupo uno por uno. 
+                        El sistema guardará tu progreso automáticamente.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Script corregido -->
+    <script>
+        // Calcular y actualizar la barra de progreso
+        document.addEventListener('DOMContentLoaded', function() {
+            // Usar datos desde atributos data en el HTML
+            const progresoBarra = document.getElementById('progresoBarra');
+            const completados = parseInt('{{ grupos_calificados|length }}') || 0;
+            const total = parseInt('{{ grupos|length }}') || 1;
+            
+            if (total > 0) {
+                const porcentaje = (completados / total) * 100;
+                progresoBarra.style.width = porcentaje + '%';
+            }
+        });
+    </script>
+</body>
+</html>

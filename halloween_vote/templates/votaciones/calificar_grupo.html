@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calificar {{ grupo.nombre }} - Halloween 🎃</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/x-icon" href="{% static 'img/logoAtiempo.png' %}">
+    <style>
+        .rating-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .rating-btn {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #ffc107;
+            background: transparent;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .rating-btn:hover {
+            background: #ffc107;
+            color: black;
+            transform: scale(1.1);
+        }
+        .rating-input:checked + .rating-btn {
+            background: #ffc107;
+            color: black;
+            border-color: #ffc107;
+            transform: scale(1.1);
+        }
+        .rating-input {
+            display: none;
+        }
+        .pregunta-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 768px) {
+            .rating-btn {
+                width: 45px;
+                height: 45px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-secondary text-white">
+    <div class="container-fluid py-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8">
+                <!-- Header -->
+                <div class="text-center mb-4">
+                    <a href="{% url 'menu_grupos' %}" class="btn btn-outline-light btn-sm mb-3">← Volver al menú</a>
+                    <h2 class="fw-bold">Calificando: {{ grupo.nombre }}</h2>
+                    <p class="lead">Califica del 1 al 5 cada aspecto del grupo</p>
+                    <div class="badge bg-warning text-dark fs-6">⭐ 1 = Bajo | ⭐⭐⭐⭐⭐ 5 = Alto</div>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% for pregunta in preguntas %}
+                    <div class="pregunta-card">
+                        <label class="form-label fw-bold fs-5 d-block text-center mb-3">
+                            {{ forloop.counter }}. {{ pregunta.texto }}
+                        </label>
+                        <div class="rating-group">
+                            {% for i in "12345" %}
+                            <input type="radio" 
+                                   class="rating-input" 
+                                   id="pregunta_{{ pregunta.id }}_{{ i }}" 
+                                   name="pregunta_{{ pregunta.id }}" 
+                                   value="{{ i }}" 
+                                   required>
+                            <label class="rating-btn" for="pregunta_{{ pregunta.id }}_{{ i }}">
+                                {{ i }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <!-- Botones -->
+                    <div class="text-center mt-5">
+                        <div class="row justify-content-center">
+                            <div class="col-12 col-md-6">
+                                <a href="{% url 'menu_grupos' %}" class="btn btn-outline-light btn-lg me-2">
+                                    Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-warning btn-lg">
+                                    Guardar Calificación 💾
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

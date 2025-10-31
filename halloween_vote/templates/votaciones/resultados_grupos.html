@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados Finales - Halloween 🎃</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/x-icon" href="{% static 'img/logoAtiempo.png' %}">
+    <style>
+        .podio {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #000;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .puesto-1 { font-size: 3rem; }
+        .puesto-2 { font-size: 2.5rem; }
+        .puesto-3 { font-size: 2rem; }
+        .resultado-card {
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+        .resultado-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(255,255,255,0.2);
+        }
+        .estrella {
+            color: #ffd700;
+            font-size: 1.2rem;
+        }
+        .barra-puntuacion {
+            height: 20px;
+            background: #495057;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .relleno-puntuacion {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ffd700, #51cf66);
+            transition: width 1s ease;
+        }
+    </style>
+</head>
+<body class="bg-dark text-white">
+    <div class="container-fluid py-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10">
+                <!-- Header -->
+                <div class="text-center mb-5">
+                    <h1 class="display-4 fw-bold mb-3">🏆 Resultados Finales</h1>
+                    <p class="lead">¡Todos los empleados han completado la encuesta!</p>
+                    <div class="badge bg-success fs-6">
+                        {{ empleados_completados }}/{{ total_empleados }} empleados
+                    </div>
+                </div>
+
+                <!-- Podio -->
+                <div class="podio text-center mb-5">
+                    <h2 class="fw-bold mb-4">🎊 Podio de Ganadores 🎊</h2>
+                    <div class="row align-items-end justify-content-center">
+                        {% for resultado in grupos_resultados|slice:":3" %}
+                        <div class="col-md-4 text-center">
+                            <div class="puesto-{{ forloop.counter }} mb-2">
+                                {% if forloop.counter == 1 %}🥇
+                                {% elif forloop.counter == 2 %}🥈
+                                {% else %}🥉{% endif %}
+                            </div>
+                            <h4 class="fw-bold">{{ resultado.grupo.nombre }}</h4>
+                            <div class="fs-3 fw-bold text-primary">{{ resultado.promedio_general }}</div>
+                            <small>Puntuación promedio</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Resultados Detallados -->
+                <h3 class="text-center mb-4">📈 Resultados Detallados por Grupo</h3>
+                
+                {% for resultado in grupos_resultados %}
+                <div class="card resultado-card bg-secondary text-white mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            {% if forloop.counter == 1 %}🥇 {% endif %}
+                            {% if forloop.counter == 2 %}🥈 {% endif %}
+                            {% if forloop.counter == 3 %}🥉 {% endif %}
+                            {{ resultado.grupo.nombre }}
+                        </h4>
+                        <div class="text-end">
+                            <div class="fs-3 fw-bold text-warning">{{ resultado.promedio_general }}</div>
+                            <small>Puntuación promedio</small>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- Barra de puntuación visual -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Puntuación general:</span>
+                                <strong>{{ resultado.promedio_general }}/5</strong>
+                            </div>
+                            <div class="barra-puntuacion">
+                                <div class="relleno-puntuacion" 
+                                     data-porcentaje="{{ resultado.promedio_general|floatformat:2 }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Resultados por pregunta -->
+                        <h5 class="mb-3">📋 Puntuación por categoría:</h5>
+                        <div class="row">
+                            {% for pregunta in resultado.promedios_preguntas %}
+                            <div class="col-12 col-md-6 mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="small">{{ pregunta.pregunta.texto }}</span>
+                                    <div>
+                                        <span class="badge bg-warning text-dark fs-6">
+                                            {{ pregunta.promedio }}
+                                        </span>
+                                        <span class="estrella">⭐</span>
+                                    </div>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" 
+                                         data-porcentaje="{{ pregunta.promedio|floatformat:2 }}">
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Estadísticas adicionales -->
+                        <div class="row text-center mt-3">
+                            <div class="col-6">
+                                <div class="badge bg-info fs-6">
+                                    📊 {{ resultado.votos_recibidos }} votos recibidos
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="badge bg-primary fs-6">
+                                    ❓ {{ resultado.total_preguntas }} categorías
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <!-- Botones de acción -->
+                <div class="text-center mt-5">
+                    <a href="{% url 'estado_encuestas' %}" class="btn btn-outline-light btn-lg me-3">
+                        📊 Ver Progreso
+                    </a>
+                    <a href="{% url 'ingresar_cedula' %}" class="btn btn-warning btn-lg">
+                        🔙 Volver al Inicio
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Animación de las barras de progreso
+        document.addEventListener('DOMContentLoaded', function() {
+            // Barras principales
+            const barrasPrincipales = document.querySelectorAll('.relleno-puntuacion');
+            barrasPrincipales.forEach(barra => {
+                const porcentaje = parseFloat(barra.getAttribute('data-porcentaje')) || 0;
+                const ancho = (porcentaje / 5) * 100;
+                barra.style.width = '0%';
+                setTimeout(() => {
+                    barra.style.width = ancho + '%';
+                }, 500);
+            });
+
+            // Barras de preguntas
+            const barrasPreguntas = document.querySelectorAll('.progress-bar[data-porcentaje]');
+            barrasPreguntas.forEach(barra => {
+                const porcentaje = parseFloat(barra.getAttribute('data-porcentaje')) || 0;
+                const ancho = (porcentaje / 5) * 100;
+                barra.style.width = '0%';
+                setTimeout(() => {
+                    barra.style.width = ancho + '%';
+                }, 800);
+            });
+        });
+    </script>
+</body>
+</html>

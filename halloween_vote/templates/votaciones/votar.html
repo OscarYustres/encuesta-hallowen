@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Votación - Halloween 🎃</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/x-icon" href="{% static 'img/logoAtiempo.png' %}">
+    <style>
+        .rating-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .rating-btn {
+            width: 45px;
+            height: 45px;
+            border: 2px solid #ffc107;
+            background: transparent;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        .rating-btn:hover {
+            background: #ffc107;
+            color: black;
+        }
+        .rating-input:checked + .rating-btn {
+            background: #ffc107;
+            color: black;
+            border-color: #ffc107;
+            transform: scale(1.1);
+        }
+        .rating-input {
+            display: none;
+        }
+        .card-group {
+            margin-bottom: 1.5rem;
+        }
+        .pregunta-text {
+            font-size: 1rem;
+            line-height: 1.4;
+            margin-bottom: 1rem;
+        }
+        @media (max-width: 768px) {
+            .rating-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 0.9rem;
+            }
+            .card-header h4 {
+                font-size: 1.2rem;
+            }
+            .pregunta-text {
+                font-size: 0.95rem;
+            }
+            .btn-submit {
+                padding: 15px 30px;
+                font-size: 1.1rem;
+            }
+        }
+        @media (max-width: 576px) {
+            .rating-btn {
+                width: 35px;
+                height: 35px;
+                font-size: 0.8rem;
+            }
+            .container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-secondary text-white">
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-12 col-lg-10">
+            <div class="text-center">
+                <h2 class="fw-bold mb-2">¡Hola {{ empleado.nombre }}! 👋</h2>
+                <p class="lead mb-0">Califica a los otros grupos del 1 al 5 🎭</p>
+                <small class="text-warning">⭐ 1 = Más bajo | ⭐⭐⭐⭐⭐ 5 = Más alto</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de votación -->
+    <form method="post" id="votacionForm">
+        {% csrf_token %}
+        
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10">
+                {% for grupo in grupos %}
+                <div class="card bg-dark text-white card-group">
+                    <div class="card-header bg-warning text-dark text-center">
+                        <h4 class="mb-0 fw-bold">{{ grupo.nombre }}</h4>
+                    </div>
+                    <div class="card-body">
+                        {% for pregunta in preguntas %}
+                        <div class="mb-4 pregunta-group">
+                            <label class="form-label fw-bold pregunta-text d-block text-center">
+                                {{ pregunta.texto }}
+                            </label>
+                            <div class="rating-group">
+                                {% for i in "12345" %}
+                                <input type="radio" 
+                                       class="rating-input" 
+                                       id="{{ grupo.id }}_{{ pregunta.id }}_{{ i }}" 
+                                       name="{{ grupo.id }}_{{ pregunta.id }}" 
+                                       value="{{ i }}" 
+                                       required>
+                                <label class="rating-btn" for="{{ grupo.id }}_{{ pregunta.id }}_{{ i }}">
+                                    {{ i }}
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% if not forloop.last %}
+                        <hr class="bg-light opacity-25">
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Botón de enviar -->
+        <div class="row justify-content-center mt-4">
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-warning btn-lg btn-submit fw-bold">
+                        Enviar Votación 🧡
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Mejorar la experiencia táctil
+    document.addEventListener('DOMContentLoaded', function() {
+        const ratingBtns = document.querySelectorAll('.rating-btn');
+        
+        ratingBtns.forEach(btn => {
+            btn.addEventListener('touchstart', function() {
+                this.style.transform = 'scale(0.95)';
+            });
+            
+            btn.addEventListener('touchend', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+
+        // Validación antes de enviar
+        document.getElementById('votacionForm').addEventListener('submit', function(e) {
+            const unanswered = document.querySelectorAll('.pregunta-group input[type="radio"]:not(:checked)');
+            
+            // Obtener los contadores de forma segura
+            const totalGroups = parseInt('{{ grupos|length }}') || 0;
+            const totalQuestions = parseInt('{{ preguntas|length }}') || 0;
+            const totalRequired = totalGroups * totalQuestions;
+            
+            // Calcular preguntas respondidas (cada pregunta tiene 5 radios, pero solo necesita 1 respuesta)
+            const questionsWithAnswer = document.querySelectorAll('.pregunta-group').length - 
+                                      (unanswered.length / 5);
+            const answered = Math.floor(questionsWithAnswer);
+
+            if (unanswered.length > 0) {
+                e.preventDefault();
+                const confirmar = confirm("⚠️ Tienes " + Math.floor(unanswered.length/5) + 
+                                        " preguntas sin responder (" + answered + 
+                                        "/" + totalRequired + " completadas). " +
+                                        "¿Estás seguro de que quieres enviar?");
+                if (!confirmar) {
+                    return false;
+                }
+            }
+        });
+    });
+</script>
+</body>
+</html>
