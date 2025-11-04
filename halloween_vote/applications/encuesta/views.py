@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
 from django.contrib import messages
-from .models import Empleado, Grupo, Pregunta, Respuesta
+from .models import Empleado, Grupo, Pregunta, Respuesta, VotoDisfraz
 from django.db.models import Avg, Count, Sum
 from django.contrib.auth.decorators import login_required
 
@@ -19,7 +19,7 @@ def ingresar_cedula(request):
             if empleado.respondio_encuesta:
                 if todos_completaron:
                     # Si ya respondió Y todos completaron → mostrar resultados
-                    return redirect('resultados_grupos')
+                    return redirect('seleccionar_resultados')
                 else:
                     # Si ya respondió pero no todos completaron → gracias normal
                     messages.warning(request, "Ya has respondido la encuesta. ¡Gracias por participar! 🎃")
@@ -42,6 +42,30 @@ def ingresar_cedula(request):
     return render(request, 'votaciones/ingresar_cedula.html')
 
 
+def seleccionar_resultados(request):
+    """Vista para que el usuario elija qué resultados ver"""
+    empleado_id = request.session.get('empleado_id')
+    
+    # Si no hay sesión, redirigir al login
+    if not empleado_id:
+        return redirect('ingresar_cedula')
+    
+    empleado = Empleado.objects.get(id=empleado_id)
+    
+    # Verificar si realmente todos completaron
+    total_empleados = Empleado.objects.count()
+    empleados_completados = Empleado.objects.filter(respondio_encuesta=True).count()
+    todos_completaron = (empleados_completados == total_empleados)
+    
+    if not todos_completaron:
+        messages.warning(request, "Aún no todos han completado la encuesta")
+        return redirect('menu_grupos')
+    
+    return render(request, 'votaciones/seleccionar_resultados.html', {
+        'empleado': empleado,
+        'todos_completaron': todos_completaron
+    })
+
 
 def menu_grupos(request):
     empleado_id = request.session.get('empleado_id')
@@ -50,43 +74,37 @@ def menu_grupos(request):
 
     empleado = Empleado.objects.get(id=empleado_id)
     
-    # Verificar si TODOS han completado (incluyendo este empleado)
+    # Verificar si TODOS han completado
     total_empleados = Empleado.objects.count()
     empleados_completados = Empleado.objects.filter(respondio_encuesta=True).count()
     todos_completaron = (empleados_completados == total_empleados)
     
-    # Si todos han completado (incluyendo este), redirigir a resultados
     if todos_completaron and empleado.respondio_encuesta:
-        return redirect('resultados_grupos')
+        return redirect('seleccionar_resultados')
     
-    # Excluir el grupo del empleado y el grupo "todos"
+    # Excluir el grupo del empleado y el grupo "todos", pero INCLUIR "Disfraces"
     grupos = Grupo.objects.exclude(id=empleado.grupo.id).exclude(nombre='TODOS')
     preguntas = Pregunta.objects.all()
     
-    # Verificar qué grupos ya fueron calificados por ESTE empleado
+    # Verificar qué grupos ya fueron calificados
     grupos_calificados = []
     for grupo in grupos:
-        respuestas_count = Respuesta.objects.filter(
-            empleado=empleado, 
-            grupo=grupo
-        ).count()
-        if respuestas_count >= preguntas.count():
-            grupos_calificados.append(grupo.id)
-    
-    # Si este empleado ya calificó todos los grupos, marcarlo como completado
-    if len(grupos_calificados) == grupos.count() and not empleado.respondio_encuesta:
-        empleado.respondio_encuesta = True
-        empleado.save()
-        
-        # Verificar si AHORA todos han completado
-        empleados_completados = Empleado.objects.filter(respondio_encuesta=True).count()
-        if empleados_completados == total_empleados:
-            messages.success(request, "¡Felicidades! Eres el último en completar la encuesta 🎉")
-            return redirect('resultados_grupos')
+        # Si es el grupo "Disfraces", verificar de manera diferente
+        if grupo.nombre.lower() == 'disfraces':
+            # Verificar si ya votó en disfraces
+            ya_voto_disfraz = VotoDisfraz.objects.filter(empleado_votante=empleado).exists()
+            if ya_voto_disfraz:
+                grupos_calificados.append(grupo.id)
         else:
-            messages.success(request, "¡Encuesta completada! Gracias por participar 🎃")
-            return redirect('gracias')
+            # Lógica normal para otros grupos
+            respuestas_count = Respuesta.objects.filter(
+                empleado=empleado, 
+                grupo=grupo
+            ).count()
+            if respuestas_count >= preguntas.count():
+                grupos_calificados.append(grupo.id)
     
+    # Resto de la lógica igual...
     return render(request, 'votaciones/menu_grupos.html', {
         'empleado': empleado,
         'grupos': grupos,
@@ -95,12 +113,12 @@ def menu_grupos(request):
         'todos_completaron': todos_completaron
     })
     
-    return render(request, 'votaciones/menu_grupos.html', {
-        'empleado': empleado,
-        'grupos': grupos,
-        'grupos_calificados': grupos_calificados,
-        'preguntas_count': preguntas.count()
-    })
+    # return render(request, 'votaciones/menu_grupos.html', {
+    #     'empleado': empleado,
+    #     'grupos': grupos,
+    #     'grupos_calificados': grupos_calificados,
+    #     'preguntas_count': preguntas.count()
+    # })
 
 
 def calificar_grupo(request, grupo_id):
@@ -163,7 +181,7 @@ def gracias(request):
     empleados_completados = Empleado.objects.filter(respondio_encuesta=True).count()
     
     if empleados_completados == total_empleados:
-        return redirect('resultados_grupos')
+        return redirect('seleccionar_resultados')
     
     return render(request, 'votaciones/gracias.html')
 
@@ -224,14 +242,14 @@ def resultados_grupos(request):
         
         # Calcular promedio general del grupo
         promedio_general = respuestas_grupo.aggregate(
-            avg_puntuacion=Avg('puntuacion')  # Cambia 'puntuacion' por el nombre correcto
+            avg_puntuacion=Avg('puntuacion')
         )['avg_puntuacion'] or 0
         
         # Calcular promedio por pregunta
         promedios_preguntas = []
         for pregunta in preguntas:
             promedio_pregunta = respuestas_grupo.filter(pregunta=pregunta).aggregate(
-                avg=Avg('puntuacion')  # Cambia 'puntuacion' por el nombre correcto
+                avg=Avg('puntuacion')
             )['avg'] or 0
             
             promedios_preguntas.append({
@@ -253,9 +271,88 @@ def resultados_grupos(request):
     # Ordenar grupos por promedio (de mayor a menor)
     grupos_resultados.sort(key=lambda x: x['promedio_general'], reverse=True)
     
+    # LIMITAR A 5 GRUPOS (cambia este número según necesites)
+    grupos_mostrar = grupos_resultados[:5]
+    
     return render(request, 'votaciones/resultados_grupos.html', {
-        'grupos_resultados': grupos_resultados,
+        'grupos_resultados': grupos_mostrar,  # Cambiado a grupos_mostrar
         'total_empleados': total_empleados,
         'empleados_completados': empleados_completados,
         'preguntas': preguntas
+    })
+    
+    
+def votar_disfraz(request, grupo_id):
+    empleado_id = request.session.get('empleado_id')
+    if not empleado_id:
+        return redirect('ingresar_cedula')
+    
+    empleado_votante = Empleado.objects.get(id=empleado_id)
+    grupo_disfraces = Grupo.objects.get(id=grupo_id)
+    
+    # Verificar si ya votó
+    if VotoDisfraz.objects.filter(empleado_votante=empleado_votante).exists():
+        messages.warning(request, "Ya has votado por tu disfraz favorito")
+        return redirect('menu_grupos')
+    
+    if request.method == 'POST':
+        empleado_disfraz_id = request.POST.get('empleado_disfraz')
+        if empleado_disfraz_id:
+            empleado_disfraz = Empleado.objects.get(id=empleado_disfraz_id)
+            
+            # Crear el voto
+            VotoDisfraz.objects.create(
+                empleado_votante=empleado_votante,
+                empleado_disfraz=empleado_disfraz
+            )
+            messages.success(request, f"¡Votaste por el disfraz de {empleado_disfraz.nombre}! 🎭")
+            return redirect('menu_grupos')
+    
+    # Obtener todos los empleados (excepto el que vota) para mostrar
+    empleados = Empleado.objects.exclude(id=empleado_votante.id)
+    
+    return render(request, 'votaciones/votar_disfraz.html', {
+        'empleado': empleado_votante,
+        'empleados': empleados,
+        'grupo': grupo_disfraces
+    })
+    
+    
+    
+def resultados_disfraces(request):
+    """Vista para mostrar los resultados de la votación de disfraces"""
+    # Obtener todos los votos y contar por empleado
+    resultados = Empleado.objects.annotate(
+        total_votos=Count('votos_recibidos')
+    ).filter(total_votos__gt=0).order_by('-total_votos')
+    
+    # Obtener podio (top 3)
+    podio = list(resultados[:3])
+    
+    # Calcular porcentajes para cada resultado
+    max_votos = podio[0].total_votos if podio else 1
+    
+    for resultado in resultados:
+        # Calcular porcentaje relativo al máximo
+        resultado.porcentaje = (resultado.total_votos / max_votos) * 100
+    
+    # Estadísticas generales
+    total_votos = VotoDisfraz.objects.count()
+    total_empleados_votaron = VotoDisfraz.objects.values('empleado_votante').distinct().count()
+    total_empleados = Empleado.objects.count()
+    
+    # Porcentaje de participación
+    if total_empleados > 0:
+        participacion = (total_empleados_votaron / total_empleados) * 100
+    else:
+        participacion = 0
+    
+    return render(request, 'votaciones/resultados_disfraces.html', {
+        'podio': podio,
+        'resultados': resultados,
+        'total_votos': total_votos,
+        'total_empleados_votaron': total_empleados_votaron,
+        'total_empleados': total_empleados,
+        'participacion': round(participacion, 1),
+        'max_votos': max_votos  # Para debug
     })

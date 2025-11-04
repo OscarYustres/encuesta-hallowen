@@ -12,4 +12,7 @@ urlpatterns = [
     
     # Redirect para la URL con guión bajo
     path('estado_encuesta/', RedirectView.as_view(pattern_name='estado_encuestas', permanent=False)),
+    path('votar-disfraz/<int:grupo_id>/', views.votar_disfraz, name='votar_disfraz'),  # ← NUEVA
+    path('resultados-disfraces/', views.resultados_disfraces, name='resultados_disfraces'),
+    path('seleccionar-resultados/', views.seleccionar_resultados, name='seleccionar_resultados'),
 ]

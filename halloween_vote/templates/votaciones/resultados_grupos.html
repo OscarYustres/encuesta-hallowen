@@ -60,7 +60,7 @@
                 <div class="podio text-center mb-5">
                     <h2 class="fw-bold mb-4">🎊 Podio de Ganadores 🎊</h2>
                     <div class="row align-items-end justify-content-center">
-                        {% for resultado in grupos_resultados|slice:":3" %}
+                        {% for resultado in grupos_resultados|slice:":5" %}
                         <div class="col-md-4 text-center">
                             <div class="puesto-{{ forloop.counter }} mb-2">
                                 {% if forloop.counter == 1 %}🥇

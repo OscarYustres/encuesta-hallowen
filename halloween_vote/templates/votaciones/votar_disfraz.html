@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Votar Mejor Disfraz</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <h1>🎭 Votar por el Mejor Disfraz</h1>
+        <p>Selecciona el empleado con el mejor disfraz:</p>
+        
+        <form method="post">
+            {% csrf_token %}
+            <div class="row">
+                {% for emp in empleados %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">{{ emp.nombre }}</h5>
+                            <p class="card-text">{{ emp.grupo.nombre }}</p>
+                            <button type="submit" name="empleado_disfraz" value="{{ emp.id }}" 
+                                    class="btn btn-primary">
+                                Votar por este disfraz
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+</body>
+</html>

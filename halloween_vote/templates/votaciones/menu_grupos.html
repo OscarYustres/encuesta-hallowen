@@ -14,7 +14,6 @@
         }
         .grupo-card:hover {
             transform: translateY(-5px);
-            border-color: #ffc107;
         }
         .completado {
             opacity: 0.7;
@@ -27,6 +26,19 @@
             padding: 20px;
             font-size: 1.2rem;
             font-weight: bold;
+        }
+        /* Estilos para el grupo Disfraces */
+        .disfraces-card {
+            border-left: 5px solid #17a2b8 !important;
+        }
+        .disfraces-card:hover {
+            border-color: #17a2b8 !important;
+        }
+        .disfraces-card.pendiente {
+            background: linear-gradient(135deg, #17a2b8, #138496) !important;
+        }
+        .grupo-normal:hover {
+            border-color: #ffc107 !important;
         }
     </style>
 </head>
@@ -67,9 +79,17 @@
                 <div class="row g-4">
                     {% for grupo in grupos %}
                     <div class="col-12 col-sm-6 col-lg-4">
-                        <div class="card grupo-card h-100 {% if grupo.id in grupos_calificados %}completado{% else %}pendiente{% endif %}">
+                        <div class="card grupo-card h-100 
+                                    {% if grupo.id in grupos_calificados %}completado{% else %}pendiente{% endif %}
+                                    {% if 'disfraces' in grupo.nombre.lower %}disfraces-card{% else %}grupo-normal{% endif %}">
                             <div class="card-body text-center d-flex flex-column">
-                                <h5 class="card-title fw-bold mb-3">{{ grupo.nombre }}</h5>
+                                <h5 class="card-title fw-bold mb-3">
+                                    {% if 'disfraces' in grupo.nombre.lower %}
+                                        🎭 {{ grupo.nombre }}
+                                    {% else %}
+                                        🎃 {{ grupo.nombre }}
+                                    {% endif %}
+                                </h5>
                                 
                                 {% if grupo.id in grupos_calificados %}
                                 <!-- Grupo ya calificado -->
@@ -77,20 +97,40 @@
                                     <span class="badge bg-success fs-6">✅ Completado</span>
                                 </div>
                                 <button class="btn btn-outline-light w-100 mt-auto" disabled>
-                                    Ya Calificado
+                                    {% if 'disfraces' in grupo.nombre.lower %}
+                                        Ya Votado
+                                    {% else %}
+                                        Ya Calificado
+                                    {% endif %}
                                 </button>
                                 {% else %}
                                 <!-- Grupo pendiente -->
                                 <div class="mb-3 flex-grow-1">
-                                    <span class="badge bg-warning text-dark fs-6">📝 Pendiente</span>
+                                    {% if 'disfraces' in grupo.nombre.lower %}
+                                        <span class="badge bg-info fs-6">🎭 Por Votar</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark fs-6">📝 Pendiente</span>
+                                    {% endif %}
                                 </div>
-                                <a href="{% url 'calificar_grupo' grupo.id %}" class="btn btn-warning btn-grupo w-100 mt-auto">
-                                    Calificar Grupo 🎯
-                                </a>
+                                
+                                <!-- BOTÓN DIFERENTE PARA DISFRACES -->
+                                {% if 'disfraces' in grupo.nombre.lower %}
+                                    <a href="{% url 'votar_disfraz' grupo.id %}" class="btn btn-info btn-grupo w-100 mt-auto">
+                                        Votar Mejor Disfraz 🎭
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'calificar_grupo' grupo.id %}" class="btn btn-warning btn-grupo w-100 mt-auto">
+                                        Calificar Grupo 🎯
+                                    </a>
+                                {% endif %}
                                 {% endif %}
                                 
                                 <small class="text-muted mt-2">
-                                    {{ preguntas_count }} preguntas
+                                    {% if 'disfraces' in grupo.nombre.lower %}
+                                        1 voto por persona
+                                    {% else %}
+                                        {{ preguntas_count }} preguntas
+                                    {% endif %}
                                 </small>
                             </div>
                         </div>
@@ -101,8 +141,15 @@
                 <!-- Información -->
                 <div class="text-center mt-5">
                     <div class="alert alert-info">
-                        <strong>💡 Instrucciones:</strong> Califica cada grupo uno por uno. 
-                        El sistema guardará tu progreso automáticamente.
+                        <strong>💡 Instrucciones:</strong> 
+                        {% for grupo in grupos %}
+                            {% if 'disfraces' in grupo.nombre.lower and grupo.id not in grupos_calificados %}
+                                <span>Califica cada grupo y vota por el mejor disfraz. El sistema guardará tu progreso automáticamente.</span>
+                            {% endif %}
+                        {% endfor %}
+                        {% if not grupos|length %}
+                            Califica cada grupo uno por uno. El sistema guardará tu progreso automáticamente.
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -115,7 +162,6 @@
     <script>
         // Calcular y actualizar la barra de progreso
         document.addEventListener('DOMContentLoaded', function() {
-            // Usar datos desde atributos data en el HTML
             const progresoBarra = document.getElementById('progresoBarra');
             const completados = parseInt('{{ grupos_calificados|length }}') || 0;
             const total = parseInt('{{ grupos|length }}') || 1;

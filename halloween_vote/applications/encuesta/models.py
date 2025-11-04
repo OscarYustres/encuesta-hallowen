@@ -36,3 +36,17 @@ class Respuesta(models.Model):
 
     def __str__(self):
         return f"{self.empleado} → {self.grupo} → {self.pregunta}: {self.puntuacion}"
+    
+    
+    
+class VotoDisfraz(models.Model):
+    empleado_votante = models.ForeignKey(Empleado, on_delete=models.CASCADE, related_name='votos_emitidos')
+    empleado_disfraz = models.ForeignKey(Empleado, on_delete=models.CASCADE, related_name='votos_recibidos')
+    fecha_voto = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        unique_together = ('empleado_votante', 'empleado_disfraz')  # Un voto por persona
+        verbose_name_plural = "Votos disfraces"
+    
+    def __str__(self):
+        return f"{self.empleado_votante} → {self.empleado_disfraz}"

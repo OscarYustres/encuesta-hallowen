@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados Mejor Disfraz - Halloween 🎃</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/x-icon" href="{% static 'img/logoAtiempo.png' %}">
+    <style>
+        .podio-card {
+            transition: all 0.3s ease;
+            border: 4px solid transparent;
+            min-height: 200px;
+        }
+        .primer-lugar {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            border-color: #FFD700;
+            transform: scale(1.05);
+        }
+        .segundo-lugar {
+            background: linear-gradient(135deg, #C0C0C0, #A0A0A0);
+            border-color: #C0C0C0;
+        }
+        .tercer-lugar {
+            background: linear-gradient(135deg, #CD7F32, #A66C2A);
+            border-color: #CD7F32;
+        }
+        .resultado-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid #17a2b8;
+        }
+        .resultado-card:hover {
+            transform: translateX(5px);
+            background-color: rgba(23, 162, 184, 0.1);
+        }
+        .trofeo {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        .medalla {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            margin: 0 auto 1rem;
+        }
+        .medalla-oro { 
+            background: linear-gradient(135deg, #FFD700, #FFA500); 
+        }
+        .medalla-plata { 
+            background: linear-gradient(135deg, #C0C0C0, #A0A0A0); 
+        }
+        .medalla-bronce { 
+            background: linear-gradient(135deg, #CD7F32, #A66C2A); 
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #6c757d, #495057);
+            border: none;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-dark text-white">
+    <div class="container-fluid min-vh-100 py-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10">
+                <!-- Header -->
+                <div class="text-center mb-5">
+                    <h1 class="display-4 fw-bold mb-3">🎭 Resultados Mejor Disfraz</h1>
+                    <p class="lead">¡Descubre quiénes tienen los disfraces más votados!</p>
+                </div>
+
+                <!-- Estadísticas generales -->
+                <div class="row mb-5">
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card text-center">
+                            <div class="card-body">
+                                <h3 class="text-warning">{{ total_votos }}</h3>
+                                <p class="mb-0">Total Votos</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card text-center">
+                            <div class="card-body">
+                                <h3 class="text-info">{{ total_empleados_votaron }}</h3>
+                                <p class="mb-0">Empleados Votaron</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card text-center">
+                            <div class="card-body">
+                                <h3 class="text-success">{{ total_empleados }}</h3>
+                                <p class="mb-0">Total Empleados</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card text-center">
+                            <div class="card-body">
+                                <h3 class="text-primary">{{ participacion }}%</h3>
+                                <p class="mb-0">Participación</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PODIO -->
+                <div class="row mb-5">
+                    <div class="col-12">
+                        <h2 class="text-center mb-4">🏆 Podio de Ganadores</h2>
+                    </div>
+                    
+                    <!-- Segundo Lugar -->
+                    <div class="col-md-4 mb-4">
+                        {% if podio.1 %}
+                        <div class="card podio-card segundo-lugar text-center h-100">
+                            <div class="card-body">
+                                <div class="medalla medalla-plata">2°</div>
+                                <h4 class="fw-bold">{{ podio.1.nombre }}</h4>
+                                <p class="mb-1">{{ podio.1.grupo.nombre }}</p>
+                                <h3 class="text-dark">{{ podio.1.total_votos }} votos</h3>
+                                <div class="trofeo">🥈</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Primer Lugar -->
+                    <div class="col-md-4 mb-4">
+                        {% if podio.0 %}
+                        <div class="card podio-card primer-lugar text-center h-100">
+                            <div class="card-body">
+                                <div class="medalla medalla-oro">1°</div>
+                                <h4 class="fw-bold">{{ podio.0.nombre }}</h4>
+                                <p class="mb-1">{{ podio.0.grupo.nombre }}</p>
+                                <h3 class="text-dark">{{ podio.0.total_votos }} votos</h3>
+                                <div class="trofeo">🥇</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Tercer Lugar -->
+                    <div class="col-md-4 mb-4">
+                        {% if podio.2 %}
+                        <div class="card podio-card tercer-lugar text-center h-100">
+                            <div class="card-body">
+                                <div class="medalla medalla-bronce">3°</div>
+                                <h4 class="fw-bold">{{ podio.2.nombre }}</h4>
+                                <p class="mb-1">{{ podio.2.grupo.nombre }}</p>
+                                <h3 class="text-dark">{{ podio.2.total_votos }} votos</h3>
+                                <div class="trofeo">🥉</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- TODOS LOS RESULTADOS -->
+                <div class="row">
+                    <div class="col-12">
+                        <h3 class="text-center mb-4">📊 Todos los Resultados</h3>
+                        
+                        <div class="row">
+                            {% for resultado in resultados %}
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="card resultado-card">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="mb-1">{{ resultado.nombre }}</h5>
+                                                <small class="text-muted">{{ resultado.grupo.nombre }}</small>
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="badge bg-primary fs-6">{{ resultado.total_votos }}</span>
+                                                <small class="d-block text-muted">votos</small>
+                                            </div>
+                                        </div>
+                                        <!-- BARRA DE PROGRESO CORREGIDA -->
+                                        <!-- {% if podio.0.total_votos > 0 %}
+                                        <div class="progress mt-2" style="height: 6px;">
+                                            <div class="progress-bar bg-info" 
+                                                 style="width: {% widthratio resultado.total_votos podio.0.total_votos 100 %}%;">
+                                            </div>
+                                        </div>
+                                        {% endif %} -->
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12">
+                                <div class="alert alert-warning text-center">
+                                    <h4>📝 No hay votos aún</h4>
+                                    <p class="mb-0">Aún no se han registrado votos para los disfraces.</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón para ver resultados de grupos -->
+                <div class="text-center mt-4">
+                    <a href="{% url 'resultados_grupos' %}" class="btn btn-warning btn-lg">
+                        🏆 Ver Resultados de Grupos
+                    </a>
+                </div>
+
+                <!-- Botón volver -->
+                <div class="text-center mt-5">
+                    <a href="{% url 'menu_grupos' %}" class="btn btn-outline-light btn-lg">
+                        ← Volver al Menú Principal
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
